@@ -878,6 +878,75 @@ describe("crispr_scripts.js - submitAnswers()", () => {
 	});
 });
 
+describe("crispr_scripts.js - work form validation", () => {
+	const { loadWork, submitAnswers } = crispr;
+
+	useRealDom('<div id="mainContainer"><div id="work"></div></div>');
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+		setTestState({
+			gene_backgroundInfo: {
+				gene_list: {
+					eBFP: {
+						name: "Enhanced blue fluorescence protein",
+						Background: "bg",
+						"Target site": "ts",
+						"Target position": 96,
+						Sequence: "ACGT",
+					},
+				},
+			},
+			benchling_gRNA_outputs: { gene_list: { eBFP: [] } },
+			current_gene: "eBFP",
+		});
+		loadWork();
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	it("blocks grading, marks invalid fields with text and ARIA, and focuses the first invalid field", () => {
+		submitAnswers();
+		jest.advanceTimersByTime(750);
+
+		expect(document.getElementById("feedback_heading")).toBeNull();
+		expect(document.activeElement.id).toBe("sequence_input");
+
+		const expectedMessages = [
+			["sequence_input", "gRNA Sequence is required."],
+			["pam_input", "PAM Sequence is required."],
+			["position_input", "Cut position is required."],
+			["offtarget_input", "Off-target score is required."],
+			["f1_input", "F1 Primers is required."],
+			["r1_input", "R1 Primers is required."],
+		];
+
+		for (const [id, message] of expectedMessages) {
+			const input = document.getElementById(id);
+			const errorEl = document.getElementById(`${id}Error`);
+			expect(input.getAttribute("aria-invalid")).toBe("true");
+			expect(input.classList.contains("is-invalid")).toBe(true);
+			expect(input.getAttribute("aria-describedby")).toBe(`${id}Small ${id}Error`);
+			expect(errorEl.textContent).toBe(message);
+		}
+	});
+
+	it("clears the invalid state and error text when a field is corrected", () => {
+		submitAnswers();
+
+		const seq = document.getElementById("sequence_input");
+		seq.value = "ACGTACGTACGTACGTACGT";
+		seq.dispatchEvent(new Event("input", { bubbles: true }));
+
+		expect(seq.hasAttribute("aria-invalid")).toBe(false);
+		expect(seq.classList.contains("is-invalid")).toBe(false);
+		expect(seq.getAttribute("aria-describedby")).toBe("sequence_inputSmall");
+		expect(document.getElementById("sequence_inputError").textContent).toBe("");
+	});
+});
+
 describe("crispr_scripts.js - loadCRISPRJSON_Files()", () => {
 	const { loadCRISPRJSON_Files } = crispr;
 	const benchling = { gene_list: { eBFP: [] } };

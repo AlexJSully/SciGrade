@@ -102,14 +102,16 @@ function loadWork() {
 	append_str += '<div id="work_section">';
 
 	// Gene work form inputs
-	append_str += "<p> Please input the following information for your gRNA for your selected gene.</p>\n";
-	append_str += "<form>";
+	append_str +=
+		"<p> Please input the following information for your gRNA for your selected gene. All fields are required before submitting.</p>\n";
+	append_str += "<form novalidate>";
 
 	// gRNA sequence
 	append_str += '<div class="form-group">';
 	append_str += '<label for="sequence_input">gRNA Sequence:</label>';
 	append_str +=
 		'<input class="form-control" id="sequence_input" aria-describedby="sequence_inputSmall" placeholder="CTCGTGACCACCCTGACCCA" maxlength="20" required>';
+	append_str += '<div id="sequence_inputError" class="invalid-feedback"></div>';
 	append_str +=
 		'<small id="sequence_inputSmall" class="form-text text-muted">This would be your gRNA sequence 5\' to 3\'. NOTE: This is maxed out at 20 characters long</small>';
 	append_str += "</div>";
@@ -119,6 +121,7 @@ function loadWork() {
 	append_str += '<label for="pam_input">PAM Sequence:</label>';
 	append_str +=
 		'<input class="form-control" id="pam_input" aria-describedby="pam_inputSmall" placeholder="CGG" maxlength="3" required>';
+	append_str += '<div id="pam_inputError" class="invalid-feedback"></div>';
 	append_str +=
 		'<small id="pam_inputSmall" class="form-text text-muted">This would be your PAM sequence 5\' to 3\'. NOTE: This is maxed out at 3 characters long</small>';
 	append_str += "</div>";
@@ -128,6 +131,7 @@ function loadWork() {
 	append_str += '<label for="position_input">Cut position:</label>';
 	append_str +=
 		'<input class="form-control" id="position_input" aria-describedby="position_inputSmall" placeholder="380" type="number" required>';
+	append_str += '<div id="position_inputError" class="invalid-feedback"></div>';
 	append_str +=
 		'<small id="position_inputSmall" class="form-text text-muted">This would be your cut position for your gRNA. NOTE: This input only takes numbers</small>';
 	append_str += "</div>";
@@ -141,7 +145,6 @@ function loadWork() {
 					class="form-control"
 					id="strand_input"
 					required
-					style="border: 1px solid #28a745;"
 				>
 					<option>Antisense (-)</option>
 					<option>Sense (+)</option>
@@ -154,6 +157,7 @@ function loadWork() {
 	append_str += '<label for="offtarget_input">Off-target score:</label>';
 	append_str +=
 		'<input class="form-control" id="offtarget_input" aria-describedby="offtarget_inputSmall" placeholder="60.7" step="0.01" type="number" required>';
+	append_str += '<div id="offtarget_inputError" class="invalid-feedback"></div>';
 	append_str +=
 		'<small id="offtarget_inputSmall" class="form-text text-muted">This would be your off-target score for your gRNA. NOTE: This input only takes numbers</small>';
 	append_str += "</div>";
@@ -163,6 +167,7 @@ function loadWork() {
 	append_str += '<label for="f1_input">F1 Primers:</label>';
 	append_str +=
 		'<input class="form-control" id="f1_input" aria-describedby="f1_inputSmall" placeholder="TAATACGACTCACTATAGCTCGTGACCACCCTGA" required>';
+	append_str += '<div id="f1_inputError" class="invalid-feedback"></div>';
 	append_str +=
 		'<small id="f1_inputSmall" class="form-text text-muted">This would be your forward primer (F1) for your gRNA</small>';
 	append_str += "</div>";
@@ -172,6 +177,7 @@ function loadWork() {
 	append_str += '<label for="r1_input">R1 Primers:</label>';
 	append_str +=
 		'<input class="form-control" id="r1_input" aria-describedby="r1_inputSmall" placeholder="TTCTAGCTCTAAAACTGGGTCAGGGTGGTCACGAG" required>';
+	append_str += '<div id="r1_inputError" class="invalid-feedback"></div>';
 	append_str +=
 		'<small id="r1_inputSmall" class="form-text text-muted">This would be your reverse primer (R1) for your gRNA</small>';
 	append_str += "</div>";
@@ -188,6 +194,19 @@ function loadWork() {
 	append_str += "</div>";
 
 	work.append(append_str);
+
+	for (const id of WORK_INPUT_IDS) {
+		const input = document.getElementById(id);
+		if (!input) {
+			continue;
+		}
+		input.addEventListener("blur", () => validateFormField(input));
+		input.addEventListener("input", () => {
+			if (input.classList.contains("is-invalid")) {
+				validateFormField(input);
+			}
+		});
+	}
 
 	const gene = gene_backgroundInfo.gene_list[current_gene];
 	work.find("#gene_info").append(
@@ -775,12 +794,81 @@ function showFeedback() {
 	document.getElementById("feedback_heading").focus();
 }
 
+const WORK_INPUT_IDS = ["sequence_input", "pam_input", "position_input", "offtarget_input", "f1_input", "r1_input"];
+
+/**
+ * Validates a single work-form input and updates its inline error text, ARIA attributes, and invalid styling.
+ * @param {HTMLInputElement} input - Input element to validate
+ * @returns {boolean} True if the input is valid or does not require validation
+ */
+function validateFormField(input) {
+	if (!input) {
+		return true;
+	}
+
+	const hintId = `${input.id}Small`;
+	const errorId = `${input.id}Error`;
+	const errorEl = document.getElementById(errorId);
+	const labelText =
+		document.querySelector(`label[for="${input.id}"]`)?.textContent?.replace(/:$/, "").trim() || input.id;
+
+	let errorMessage = "";
+	if (input.validity?.badInput) {
+		errorMessage = `${labelText} must be a number.`;
+	} else if (input.required && !input.value.trim()) {
+		errorMessage = `${labelText} is required.`;
+	}
+
+	if (errorMessage) {
+		input.classList.add("is-invalid");
+		input.setAttribute("aria-invalid", "true");
+		if (errorEl) {
+			errorEl.textContent = errorMessage;
+			input.setAttribute("aria-describedby", document.getElementById(hintId) ? `${hintId} ${errorId}` : errorId);
+		}
+		return false;
+	}
+
+	input.classList.remove("is-invalid");
+	input.removeAttribute("aria-invalid");
+	if (errorEl) {
+		errorEl.textContent = "";
+	}
+	if (document.getElementById(hintId)) {
+		input.setAttribute("aria-describedby", hintId);
+	} else {
+		input.removeAttribute("aria-describedby");
+	}
+	return true;
+}
+
+/**
+ * Validates all work-form inputs in document order.
+ * @returns {HTMLInputElement | null} The first invalid input, or null if all are valid
+ */
+function validateWorkForm() {
+	let firstInvalid = null;
+	for (const id of WORK_INPUT_IDS) {
+		const input = document.getElementById(id);
+		if (!validateFormField(input) && !firstInvalid) {
+			firstInvalid = input;
+		}
+	}
+	return firstInvalid;
+}
+
 let all_answers = [];
 let all_marks = [];
 /**
  * Collects the student's answers, calculates marks, and triggers feedback display.
  */
 function submitAnswers() {
+	const firstInvalid = validateWorkForm();
+	if (firstInvalid) {
+		firstInvalid.focus();
+		return;
+	}
+
 	all_marks = [];
 	// The answers are read in the same task as checkAnswers(), so the feedback shows the values that were graded
 	all_answers = [
