@@ -878,6 +878,120 @@ describe("crispr_scripts.js - submitAnswers()", () => {
 	});
 });
 
+describe("crispr_scripts.js - work form validation", () => {
+	const { loadWork, submitAnswers } = crispr;
+
+	useRealDom('<div id="mainContainer"><div id="work"></div></div>');
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+		setTestState({
+			gene_backgroundInfo: {
+				gene_list: {
+					eBFP: {
+						name: "Enhanced blue fluorescence protein",
+						Background: "bg",
+						"Target site": "ts",
+						"Target position": 96,
+						Sequence: "ACGT",
+					},
+				},
+			},
+			benchling_gRNA_outputs: { gene_list: { eBFP: [] } },
+			current_gene: "eBFP",
+		});
+		loadWork();
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	it("blocks grading, marks invalid fields with text and ARIA, and focuses the first invalid field", () => {
+		submitAnswers();
+		jest.advanceTimersByTime(750);
+
+		expect(document.getElementById("feedback_heading")).toBeNull();
+		expect(document.activeElement.id).toBe("sequence_input");
+
+		const expectedMessages = [
+			["sequence_input", "gRNA Sequence is required."],
+			["pam_input", "PAM Sequence is required."],
+			["position_input", "Cut position is required."],
+			["offtarget_input", "Off-target score is required."],
+			["f1_input", "F1 Primers is required."],
+			["r1_input", "R1 Primers is required."],
+		];
+
+		for (const [id, message] of expectedMessages) {
+			const input = document.getElementById(id);
+			const errorEl = document.getElementById(`${id}Error`);
+			expect(input.getAttribute("aria-invalid")).toBe("true");
+			expect(input.classList.contains("is-invalid")).toBe(true);
+			expect(input.getAttribute("aria-describedby")).toBe(`${id}Small ${id}Error`);
+			expect(errorEl.textContent).toBe(message);
+		}
+	});
+
+	it("clears the invalid state and error text when a field is corrected", () => {
+		submitAnswers();
+
+		const seq = document.getElementById("sequence_input");
+		seq.value = "ACGTACGTACGTACGTACGT";
+		seq.dispatchEvent(new Event("input", { bubbles: true }));
+
+		expect(seq.hasAttribute("aria-invalid")).toBe(false);
+		expect(seq.classList.contains("is-invalid")).toBe(false);
+		expect(seq.getAttribute("aria-describedby")).toBe("sequence_inputSmall");
+		expect(document.getElementById("sequence_inputError").textContent).toBe("");
+	});
+
+	it("blocks grading and shows a field-specific error for step-mismatched numbers", () => {
+		document.getElementById("sequence_input").value = "ACGTACGTACGTACGTACGT";
+		document.getElementById("pam_input").value = "CGG";
+		document.getElementById("position_input").value = "381.5";
+		document.getElementById("offtarget_input").value = "60.123";
+		document.getElementById("f1_input").value = "TAATACGACTCACTATAG";
+		document.getElementById("r1_input").value = "TTCTAGCTCTAAAAC";
+
+		submitAnswers();
+		jest.advanceTimersByTime(750);
+
+		expect(document.getElementById("feedback_heading")).toBeNull();
+		expect(document.activeElement.id).toBe("position_input");
+		expect(document.getElementById("position_input").getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("position_inputError").textContent).toBe("Cut position must be a whole number.");
+		expect(document.getElementById("offtarget_input").getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("offtarget_inputError").textContent).toBe(
+			"Off-target score must be in increments of 0.01.",
+		);
+	});
+
+	it("validates a single field on blur, including whitespace-only values", () => {
+		const pam = document.getElementById("pam_input");
+		pam.value = "   ";
+		pam.dispatchEvent(new Event("blur"));
+
+		expect(pam.getAttribute("aria-invalid")).toBe("true");
+		expect(pam.classList.contains("is-invalid")).toBe(true);
+		expect(document.getElementById("pam_inputError").textContent).toBe("PAM Sequence is required.");
+		expect(document.getElementById("sequence_input").hasAttribute("aria-invalid")).toBe(false);
+	});
+
+	it("shows a numeric error when a number input reports badInput", () => {
+		const position = document.getElementById("position_input");
+		Object.defineProperty(position, "validity", {
+			configurable: true,
+			value: { badInput: true, stepMismatch: false },
+		});
+
+		position.dispatchEvent(new Event("blur"));
+
+		expect(position.getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("position_inputError").textContent).toBe("Cut position must be a number.");
+	});
+});
+
 describe("crispr_scripts.js - loadCRISPRJSON_Files()", () => {
 	const { loadCRISPRJSON_Files } = crispr;
 	const benchling = { gene_list: { eBFP: [] } };

@@ -190,6 +190,59 @@ test.describe("Accessibility: WCAG 2.2 AA", () => {
 		await expect(page.getByLabel("Cut position:")).toHaveAccessibleDescription(/only takes numbers/);
 	});
 
+	test("work form in invalid state names each empty field, moves focus to the first invalid field, and passes axe", async ({
+		page,
+	}) => {
+		await openSelectionView(page);
+		await selectGeneAndOpenForm(page, "eBFP");
+
+		await page.click("#assignmentSubmitButton");
+
+		// Grading is blocked and focus moves to the first invalid field
+		await expect(page.locator("#feedback_heading")).toHaveCount(0);
+		await expect(page.locator("#sequence_input")).toBeFocused();
+
+		const requiredFields = [
+			["sequence_input", "gRNA Sequence"],
+			["pam_input", "PAM Sequence"],
+			["position_input", "Cut position"],
+			["offtarget_input", "Off-target score"],
+			["f1_input", "F1 Primers"],
+			["r1_input", "R1 Primers"],
+		];
+
+		for (const [id, label] of requiredFields) {
+			const input = page.locator(`#${id}`);
+			await expect(input).toHaveAttribute("aria-invalid", "true");
+			await expect(page.locator(`#${id}Error`)).toContainText(label);
+			await expect(input).toHaveAccessibleDescription(new RegExp(label));
+		}
+
+		// No axe violations on the form in its invalid state
+		await testAccessibility(page);
+
+		// Also verify each individual required field when it is the only empty field
+		const validValues = {
+			sequence_input: "AAGCACTGCACGCCGTGGGT",
+			pam_input: "CAG",
+			position_input: "381",
+			offtarget_input: "87",
+			f1_input: "TAATACGACTCACTATAGAAGCACTGCACGCCGT",
+			r1_input: "TTCTAGCTCTAAAACACCCACGGCGTGCAGTGCT",
+		};
+
+		for (const [emptyId, emptyLabel] of requiredFields) {
+			for (const [id, value] of Object.entries(validValues)) {
+				await page.fill(`#${id}`, id === emptyId ? "" : value);
+			}
+			await page.click("#assignmentSubmitButton");
+
+			await expect(page.locator(`#${emptyId}`)).toBeFocused();
+			await expect(page.locator(`#${emptyId}`)).toHaveAttribute("aria-invalid", "true");
+			await expect(page.locator(`#${emptyId}Error`)).toContainText(emptyLabel);
+		}
+	});
+
 	test("feedback view passes axe, takes focus on its heading, and keeps heading levels in order", async ({
 		page,
 	}) => {
