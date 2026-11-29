@@ -865,7 +865,8 @@ function validateWorkForm() {
 let all_answers = [];
 let all_marks = [];
 /**
- * Collects the student's answers, calculates marks, and triggers feedback display.
+ * Validates the work form, then collects the student's answers, calculates marks, and triggers feedback display.
+ * Focuses the first invalid input and skips grading when validation fails.
  */
 function submitAnswers() {
 	const firstInvalid = validateWorkForm();

@@ -140,6 +140,7 @@ function loadWork()
 - Sets `loadedMode` to `selection_inMode`
 - Generates form HTML including:
     - Gene background information section, whose name, background, target site and sequence are written as text after the form is appended
+    - A `<form novalidate>` with `.invalid-feedback` containers (`#<id>Error`) and `blur`/`input` validation listeners for each text and number input
     - Input fields for gRNA sequence, PAM, strand, position, off-target score
     - Input fields for F1 and R1 primers
     - Submit button with `submitAnswers()` handler
@@ -339,10 +340,11 @@ function submitAnswers()
 
 **Workflow:**
 
-1. Read the form values into `all_answers`, which `showFeedback()` displays
-2. Call `checkAnswers()` for validation
-3. After a delay, call `markAnswers()` for scoring
-4. Call `showFeedback()` to display results
+1. Call `validateWorkForm()`; if any required or numeric field is invalid, focus the first invalid input and return without grading
+2. Read the form values into `all_answers`, which `showFeedback()` displays
+3. Call `checkAnswers()` for validation
+4. After a delay, call `markAnswers()` for scoring
+5. Call `showFeedback()` to display results
 
 **Form Elements Referenced:**
 

@@ -966,6 +966,30 @@ describe("crispr_scripts.js - work form validation", () => {
 			"Off-target score must be in increments of 0.01.",
 		);
 	});
+
+	it("validates a single field on blur, including whitespace-only values", () => {
+		const pam = document.getElementById("pam_input");
+		pam.value = "   ";
+		pam.dispatchEvent(new Event("blur"));
+
+		expect(pam.getAttribute("aria-invalid")).toBe("true");
+		expect(pam.classList.contains("is-invalid")).toBe(true);
+		expect(document.getElementById("pam_inputError").textContent).toBe("PAM Sequence is required.");
+		expect(document.getElementById("sequence_input").hasAttribute("aria-invalid")).toBe(false);
+	});
+
+	it("shows a numeric error when a number input reports badInput", () => {
+		const position = document.getElementById("position_input");
+		Object.defineProperty(position, "validity", {
+			configurable: true,
+			value: { badInput: true, stepMismatch: false },
+		});
+
+		position.dispatchEvent(new Event("blur"));
+
+		expect(position.getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("position_inputError").textContent).toBe("Cut position must be a number.");
+	});
 });
 
 describe("crispr_scripts.js - loadCRISPRJSON_Files()", () => {
