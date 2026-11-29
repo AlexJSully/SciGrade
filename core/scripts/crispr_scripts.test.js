@@ -945,6 +945,27 @@ describe("crispr_scripts.js - work form validation", () => {
 		expect(seq.getAttribute("aria-describedby")).toBe("sequence_inputSmall");
 		expect(document.getElementById("sequence_inputError").textContent).toBe("");
 	});
+
+	it("blocks grading and shows a field-specific error for step-mismatched numbers", () => {
+		document.getElementById("sequence_input").value = "ACGTACGTACGTACGTACGT";
+		document.getElementById("pam_input").value = "CGG";
+		document.getElementById("position_input").value = "381.5";
+		document.getElementById("offtarget_input").value = "60.123";
+		document.getElementById("f1_input").value = "TAATACGACTCACTATAG";
+		document.getElementById("r1_input").value = "TTCTAGCTCTAAAAC";
+
+		submitAnswers();
+		jest.advanceTimersByTime(750);
+
+		expect(document.getElementById("feedback_heading")).toBeNull();
+		expect(document.activeElement.id).toBe("position_input");
+		expect(document.getElementById("position_input").getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("position_inputError").textContent).toBe("Cut position must be a whole number.");
+		expect(document.getElementById("offtarget_input").getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("offtarget_inputError").textContent).toBe(
+			"Off-target score must be in increments of 0.01.",
+		);
+	});
 });
 
 describe("crispr_scripts.js - loadCRISPRJSON_Files()", () => {

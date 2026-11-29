@@ -817,6 +817,11 @@ function validateFormField(input) {
 		errorMessage = `${labelText} must be a number.`;
 	} else if (input.required && !input.value.trim()) {
 		errorMessage = `${labelText} is required.`;
+	} else if (input.validity?.stepMismatch) {
+		errorMessage =
+			!input.step || input.step === "1"
+				? `${labelText} must be a whole number.`
+				: `${labelText} must be in increments of ${input.step}.`;
 	}
 
 	if (errorMessage) {
