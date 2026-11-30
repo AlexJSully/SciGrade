@@ -63,6 +63,8 @@ function registerServiceWorker(
 		return Promise.resolve(null);
 	}
 
+	const serviceWorkerContainer = navigatorInstance.serviceWorker;
+
 	const executeRegistration = async () => {
 		let registration = null;
 		try {

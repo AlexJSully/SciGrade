@@ -3,6 +3,9 @@ module.exports = {
 	// page. A worker can only control pages at or below its own folder.
 	"swDest": "./sw.js",
 	"inlineWorkboxRuntime": true,
+	// Let open pages finish their work before an updated worker takes over.
+	"skipWaiting": false,
+	"clientsClaim": true,
 	// workbox-build 7 bundles from a randomly named temporary file and appends a second
 	// sourceMappingURL comment, so a source map would change on every build.
 	"sourcemap": false,
