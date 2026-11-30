@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { selectGeneAndOpenForm } from "./utils/navigation.js";
 
 test.describe("Service Worker Registration and Failure Tolerance", () => {
 	// Enable service workers to test real registration and fetch interception
@@ -31,6 +32,68 @@ test.describe("Service Worker Registration and Failure Tolerance", () => {
 		await expect
 			.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null))
 			.toBe("http://localhost:3000/sw.js");
+	});
+
+	test("keeps an active practice session intact when the service worker controller changes", async ({ page }) => {
+		await page.goto("http://localhost:3000/core/systemrun.html");
+		await selectGeneAndOpenForm(page);
+		await page.locator("#sequence_input").fill("AAGCACTGCACGCCGTGGGT");
+
+		await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event("controllerchange")));
+
+		await expect(page.locator("#sequence_input")).toHaveValue("AAGCACTGCACGCCGTGGGT");
+		await expect(page).toHaveURL(/systemrun\.html/);
+	});
+
+	test("waits to replace a page controlled by the previous worker until its session is closed", async ({
+		context,
+		page,
+		browserName,
+	}) => {
+		test.skip(
+			browserName === "firefox",
+			"Playwright's Firefox build does not reliably support service worker navigation.",
+		);
+
+		await context.route("**/old-root-sw.js", (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: "application/javascript",
+				body: `self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));`,
+			}),
+		);
+
+		await page.goto("http://localhost:3000/robots.txt");
+		await page.evaluate(async () => {
+			const registration = await navigator.serviceWorker.register("/old-root-sw.js", { scope: "/" });
+			const worker = registration.installing || registration.waiting || registration.active;
+			if (worker.state !== "activated") {
+				await new Promise((resolve) => {
+					worker.addEventListener("statechange", () => worker.state === "activated" && resolve());
+				});
+			}
+		});
+		await expect
+			.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null))
+			.toBe("http://localhost:3000/old-root-sw.js");
+
+		await page.goto("http://localhost:3000/core/systemrun.html");
+		await selectGeneAndOpenForm(page);
+		await page.locator("#sequence_input").fill("AAGCACTGCACGCCGTGGGT");
+
+		await expect
+			.poll(() =>
+				page.evaluate(async () => {
+					const registration = await navigator.serviceWorker.getRegistration("/");
+					return registration?.waiting?.scriptURL ?? null;
+				}),
+			)
+			.toBe("http://localhost:3000/sw.js");
+		await expect(page.locator("#sequence_input")).toHaveValue("AAGCACTGCACGCCGTGGGT");
+		await expect
+			.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null))
+			.toBe("http://localhost:3000/old-root-sw.js");
 	});
 
 	test("successfully registers service worker on systemrun page under healthy network conditions", async ({

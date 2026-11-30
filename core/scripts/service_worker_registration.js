@@ -64,15 +64,6 @@ function registerServiceWorker(
 	}
 
 	const serviceWorkerContainer = navigatorInstance.serviceWorker;
-	if (
-		serviceWorkerContainer.controller &&
-		typeof serviceWorkerContainer.addEventListener === "function" &&
-		windowInstance?.location?.reload
-	) {
-		serviceWorkerContainer.addEventListener("controllerchange", () => windowInstance.location.reload(), {
-			once: true,
-		});
-	}
 
 	const executeRegistration = async () => {
 		let registration = null;

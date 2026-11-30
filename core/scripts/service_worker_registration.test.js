@@ -34,8 +34,7 @@ function getServiceWorkerScripts(content) {
 }
 
 describe("registerServiceWorker", () => {
-	it("reloads a controlled page when an updated service worker takes control", async () => {
-		let controllerChangeHandler;
+	it("does not reload a controlled page when an updated service worker takes control", async () => {
 		const reload = jest.fn();
 		const mockRegistration = { scope: "https://example.com/" };
 		const mockNavigator = {
@@ -43,9 +42,7 @@ describe("registerServiceWorker", () => {
 				controller: {},
 				register: jest.fn(async () => mockRegistration),
 				getRegistrations: jest.fn(async () => []),
-				addEventListener: jest.fn((event, handler) => {
-					if (event === "controllerchange") controllerChangeHandler = handler;
-				}),
+				addEventListener: jest.fn(),
 			},
 		};
 
@@ -56,14 +53,8 @@ describe("registerServiceWorker", () => {
 			cacheStorageInstance: { keys: jest.fn(async () => []) },
 		});
 
-		expect(mockNavigator.serviceWorker.addEventListener).toHaveBeenCalledWith(
-			"controllerchange",
-			expect.any(Function),
-			{ once: true },
-		);
+		expect(mockNavigator.serviceWorker.addEventListener).not.toHaveBeenCalled();
 		expect(reload).not.toHaveBeenCalled();
-		controllerChangeHandler();
-		expect(reload).toHaveBeenCalledTimes(1);
 	});
 
 	it("returns null when navigatorInstance is undefined", async () => {
@@ -322,6 +313,11 @@ describe("Workbox Configuration and Precache Artifacts", () => {
 		const workboxConfig = require(workboxConfigPath);
 		expect(workboxConfig.globIgnores).toContain("**/*.test.js");
 		expect(workboxConfig.globIgnores).toContain("**/*.spec.js");
+	});
+
+	it("waits for open clients before activating an updated worker", () => {
+		const workboxConfig = require(workboxConfigPath);
+		expect(workboxConfig.skipWaiting).toBe(false);
 	});
 
 	it("precaches service_worker_registration.js in sw.js", () => {
