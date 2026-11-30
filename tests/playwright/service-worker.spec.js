@@ -25,6 +25,14 @@ test.describe("Service Worker Registration and Failure Tolerance", () => {
 		expect(pageErrors).toHaveLength(0);
 	});
 
+	test("claims the current page as soon as the service worker activates", async ({ page }) => {
+		await page.goto("http://localhost:3000/");
+
+		await expect
+			.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null))
+			.toBe("http://localhost:3000/sw.js");
+	});
+
 	test("successfully registers service worker on systemrun page under healthy network conditions", async ({
 		page,
 	}) => {

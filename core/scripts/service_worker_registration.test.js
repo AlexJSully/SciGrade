@@ -34,6 +34,38 @@ function getServiceWorkerScripts(content) {
 }
 
 describe("registerServiceWorker", () => {
+	it("reloads a controlled page when an updated service worker takes control", async () => {
+		let controllerChangeHandler;
+		const reload = jest.fn();
+		const mockRegistration = { scope: "https://example.com/" };
+		const mockNavigator = {
+			serviceWorker: {
+				controller: {},
+				register: jest.fn(async () => mockRegistration),
+				getRegistrations: jest.fn(async () => []),
+				addEventListener: jest.fn((event, handler) => {
+					if (event === "controllerchange") controllerChangeHandler = handler;
+				}),
+			},
+		};
+
+		await registerServiceWorker("/sw.js", {
+			navigatorInstance: mockNavigator,
+			windowInstance: { location: { reload } },
+			documentInstance: { readyState: "complete" },
+			cacheStorageInstance: { keys: jest.fn(async () => []) },
+		});
+
+		expect(mockNavigator.serviceWorker.addEventListener).toHaveBeenCalledWith(
+			"controllerchange",
+			expect.any(Function),
+			{ once: true },
+		);
+		expect(reload).not.toHaveBeenCalled();
+		controllerChangeHandler();
+		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
 	it("returns null when navigatorInstance is undefined", async () => {
 		const result = await registerServiceWorker("sw.js", { navigatorInstance: undefined });
 		expect(result).toBeNull();
