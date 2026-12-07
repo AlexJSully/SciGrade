@@ -206,7 +206,7 @@ self.addEventListener("activate", event => event.waitUntil(self.clients.claim())
 		expect(pageErrors).toHaveLength(0);
 
 		// Core functionality remains intact - app should work even without SW
-		await page.getByRole("link", { name: "Start" }).click();
+		await page.getByRole("link", { name: "Start practice", exact: true }).click();
 		await expect(page).toHaveURL(/systemrun\.html/);
 	});
 

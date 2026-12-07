@@ -94,22 +94,26 @@
 
 		<!-- Sentry -->
 		<script
+			defer
 			data-cfasync="false"
 			src="https://browser.sentry-cdn.com/10.39.0/bundle.logs.metrics.min.js"
 			integrity="sha384-lDA+D/XFIGc3Z+/DyIt1jC/K2R6cHVIPzxoR4FvIYuB/Q7uco+zkv+uc/zJ2U5jE"
 			crossorigin="anonymous"
 		></script>
 		<script
+			defer
 			data-cfasync="false"
 			src="https://browser.sentry-cdn.com/10.39.0/captureconsole.min.js"
 			integrity="sha384-BSoBYjwS7qSMpAeTvkAraghNvk2Ynvyzc4Q8csp63An/a3L8P01F4nob3A3DhBwP"
 			crossorigin="anonymous"
 		></script>
-		<script data-cfasync="false" src="core/scripts/sentry_init.js"></script>
+		<script defer data-cfasync="false" src="core/scripts/sentry_init.js"></script>
 		<script data-cfasync="false">
-			if (typeof window.initSentry === "function") {
-				window.initSentry();
-			}
+			document.addEventListener("DOMContentLoaded", () => {
+				if (typeof window.initSentry === "function") {
+					window.initSentry();
+				}
+			});
 		</script>
 		<!-- Bootstrap -->
 		<link rel="stylesheet preload" href="core/scripts/APIandLibraries/Bootstrap/css/bootstrap.min.css" as="style" />
@@ -139,11 +143,13 @@
 		</script>
 		<!-- End Google Tag Manager -->
 		<!-- Service worker -->
-		<script data-cfasync="false" src="core/scripts/service_worker_registration.js"></script>
+		<script defer data-cfasync="false" src="core/scripts/service_worker_registration.js"></script>
 		<script data-cfasync="false">
-			if (typeof window.registerServiceWorker === "function") {
-				window.registerServiceWorker("/sw.js");
-			}
+			document.addEventListener("DOMContentLoaded", () => {
+				if (typeof window.registerServiceWorker === "function") {
+					window.registerServiceWorker("/sw.js");
+				}
+			});
 		</script>
 		<!-- Custom scripts -->
 		<link rel="stylesheet preload" href="core/styling/style.min.css" as="style" />
@@ -169,12 +175,17 @@
 					src="core/images/logo_transparent-Dark.svg"
 					alt="SciGrade"
 					class="centerBody"
+					width="814"
+					height="509"
+					style="height: auto"
 					fetchpriority="high"
 					loading="auto"
 				/>
 			</div>
 			<h1 class="centerBody frontPageFont">An online way to practice gRNA and primer design</h1>
-			<a href="core/systemrun.html" class="btn btn-primary btn-lg centerButton" style="margin-top: 3%">Start</a>
+			<a href="core/systemrun.html" class="btn btn-primary btn-lg centerButton" style="margin-top: 3%"
+				>Start practice</a
+			>
 		</main>
 	</body>
 </html>

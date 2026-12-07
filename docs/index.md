@@ -23,8 +23,8 @@ The flow below reflects the landing page in [index.html](../index.html) and the 
 ```mermaid
 flowchart TD
     accTitle: SciGrade practice session flow
-    accDescr: An eleven-step flowchart. The user loads the landing page, the Start link navigates to the app page, and the app page loads its scripts and fetches the JSON data. That data populates the gene dropdown, the user selects a gene, and the input form renders. A decision point asks whether the user submits answers: if yes, the answers are validated, a score is calculated, and feedback is shown; if no, the flow returns to gene selection.
-    A["User Loads Landing Page"] --> B["Start Link Navigates to App Page"]
+    accDescr: An eleven-step flowchart. The user loads the landing page, the Start practice link navigates to the app page, and the app page loads its scripts and fetches the JSON data. That data populates the gene dropdown, the user selects a gene, and the input form renders. A decision point asks whether the user submits answers: if yes, the answers are validated, a score is calculated, and feedback is shown; if no, the flow returns to gene selection.
+    A["User Loads Landing Page"] --> B["Start Practice Link Navigates to App Page"]
     B --> C["App Page Loads Scripts"]
     C --> D["Fetch JSON Data"]
     D --> E["Populate Gene Dropdown"]
@@ -44,14 +44,14 @@ This sequence follows the runtime flow implemented in [core/scripts/runtime.js](
 ```mermaid
 sequenceDiagram
     accTitle: User interaction sequence from landing page to feedback
-    accDescr: A sequence diagram with four participants: User, Browser, UI, and Data. The user loads the landing page and clicks Start. The browser asks the UI to build the selection interface, the UI fetches gene data from Data and receives it back, then populates the gene list in the browser. The user selects a gene and clicks Load Gene, the browser has the UI render the input form, and the user enters a gRNA and primers before clicking Submit. The browser passes the answers to the UI for validation, and the UI returns feedback for display.
+    accDescr: A sequence diagram with four participants: User, Browser, UI, and Data. The user loads the landing page and clicks Start practice. The browser asks the UI to build the selection interface, the UI fetches gene data from Data and receives it back, then populates the gene list in the browser. The user selects a gene and clicks Load Gene, the browser has the UI render the input form, and the user enters a gRNA and primers before clicking Submit. The browser passes the answers to the UI for validation, and the UI returns feedback for display.
     participant User
     participant Browser
     participant UI
     participant Data
 
     User->>Browser: Load landing page
-    User->>Browser: Click Start
+    User->>Browser: Click Start practice
     Browser->>UI: Build selection UI
     UI->>Data: Fetch gene data
     Data-->>UI: Return data
