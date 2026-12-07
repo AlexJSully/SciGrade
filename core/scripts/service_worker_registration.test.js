@@ -303,6 +303,20 @@ describe("HTML Service Worker Script Configuration", () => {
 			expect(inlineScript.textContent).toContain(`window.registerServiceWorker("${expectedSwPath}")`);
 		},
 	);
+
+	test.each(htmlFiles)(
+		"$name defers the service worker registration script and initializes after DOMContentLoaded",
+		({ path: filePath, expectedScriptSrc }) => {
+			const content = fs.readFileSync(filePath, "utf8");
+			const scripts = getServiceWorkerScripts(content);
+			const loaderScript = scripts.find((script) => script.getAttribute("src") === expectedScriptSrc);
+			const inlineScript = scripts.find((script) => !script.getAttribute("src"));
+
+			expect(loaderScript.hasAttribute("defer")).toBe(true);
+			expect(inlineScript).toBeDefined();
+			expect(inlineScript.textContent).toContain("DOMContentLoaded");
+		},
+	);
 });
 
 describe("Workbox Configuration and Precache Artifacts", () => {

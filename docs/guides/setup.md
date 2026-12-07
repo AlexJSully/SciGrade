@@ -72,7 +72,7 @@ npm run workbox           # Generate service worker with workbox
 - [core/styling/style.css](../../core/styling/style.css) - Application styles
 - [core/images/](../../core/images/) - SVG and PNG assets
 - [core/icon/](../../core/icon/) - PWA icons and manifest
-- [index.html](../../index.html) - Landing page with Start link
+- [index.html](../../index.html) - Landing page with Start practice link
 - [core/systemrun.html](../../core/systemrun.html) - Application runtime entry
 - [docs/](../) - Documentation directory
 - [tests/](../../tests/) - Test suites

@@ -199,4 +199,19 @@ describe("HTML Sentry Script Configuration", () => {
 			),
 		).toBe(true);
 	});
+
+	test.each(htmlFiles)(
+		"$name defers external Sentry scripts and initializes after DOMContentLoaded",
+		({ path: filePath }) => {
+			const content = fs.readFileSync(filePath, "utf8");
+			const scripts = getSentryScripts(content);
+			const externalScripts = scripts.filter((script) => script.hasAttribute("src"));
+			const inlineScript = scripts.find((script) => !script.hasAttribute("src"));
+
+			expect(externalScripts.length).toBeGreaterThan(0);
+			expect(externalScripts.every((script) => script.hasAttribute("defer"))).toBe(true);
+			expect(inlineScript).toBeDefined();
+			expect(inlineScript.textContent).toContain("DOMContentLoaded");
+		},
+	);
 });

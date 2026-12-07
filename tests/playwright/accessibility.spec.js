@@ -149,10 +149,13 @@ test.describe("Visual guards: form card", () => {
 });
 
 test.describe("Accessibility: WCAG 2.2 AA", () => {
-	test("home page offers Start as one link, with no button nested in it", async ({ page }) => {
+	test("home page offers Start practice as one link, with no button nested in it", async ({ page }) => {
 		await page.goto(HOME_URL);
 
-		await expect(page.getByRole("link", { name: "Start" })).toHaveAttribute("href", "core/systemrun.html");
+		await expect(page.getByRole("link", { name: "Start practice", exact: true })).toHaveAttribute(
+			"href",
+			"core/systemrun.html",
+		);
 		await expect(page.getByRole("button")).toHaveCount(0);
 		expect(await page.evaluate(() => document.querySelectorAll("a[href] a, a[href] button").length)).toBe(0);
 		await expect(page.getByRole("img", { name: "SciGrade" })).toBeVisible();
@@ -285,7 +288,11 @@ test.describe("Accessibility: WCAG 2.2 AA", () => {
 		}) => {
 			await page.emulateMedia({ forcedColors });
 			await page.goto(HOME_URL);
-			await expectFocusRing(page, "Start link", page.getByRole("link", { name: "Start" }));
+			await expectFocusRing(
+				page,
+				"Start practice link",
+				page.getByRole("link", { name: "Start practice", exact: true }),
+			);
 
 			await openSelectionView(page);
 			await selectGeneAndOpenForm(page, "eBFP");
