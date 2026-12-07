@@ -109,18 +109,11 @@
 		></script>
 		<script defer data-cfasync="false" src="core/scripts/sentry_init.js"></script>
 		<script data-cfasync="false">
-			(() => {
-				const run = () => {
-					if (typeof window.initSentry === "function") {
-						window.initSentry();
-					}
-				};
-				if (document.readyState === "loading") {
-					document.addEventListener("DOMContentLoaded", run);
-				} else {
-					run();
+			document.addEventListener("DOMContentLoaded", () => {
+				if (typeof window.initSentry === "function") {
+					window.initSentry();
 				}
-			})();
+			});
 		</script>
 		<!-- Bootstrap -->
 		<link rel="stylesheet preload" href="core/scripts/APIandLibraries/Bootstrap/css/bootstrap.min.css" as="style" />
@@ -152,18 +145,11 @@
 		<!-- Service worker -->
 		<script defer data-cfasync="false" src="core/scripts/service_worker_registration.js"></script>
 		<script data-cfasync="false">
-			(() => {
-				const run = () => {
-					if (typeof window.registerServiceWorker === "function") {
-						window.registerServiceWorker("/sw.js");
-					}
-				};
-				if (document.readyState === "loading") {
-					document.addEventListener("DOMContentLoaded", run);
-				} else {
-					run();
+			document.addEventListener("DOMContentLoaded", () => {
+				if (typeof window.registerServiceWorker === "function") {
+					window.registerServiceWorker("/sw.js");
 				}
-			})();
+			});
 		</script>
 		<!-- Custom scripts -->
 		<link rel="stylesheet preload" href="core/styling/style.min.css" as="style" />
