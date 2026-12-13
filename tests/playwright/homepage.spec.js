@@ -20,7 +20,9 @@ test.describe("SciGrade Homepage", () => {
 		expect(response.status()).toBe(404);
 		await expect(page).toHaveTitle(/Page not found \| SciGrade/i);
 		await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-		await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+		const retryButton = page.getByRole("button", { name: "Try again" });
+		await expect(retryButton).toBeVisible();
+		await expect(retryButton).toHaveCSS("transition-property", "none");
 		await expect(
 			page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Application" }),
 		).not.toHaveAttribute("aria-current");
