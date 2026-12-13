@@ -359,6 +359,9 @@ describe("runtime.js - Runtime Flow Helpers", () => {
 			);
 
 			const loading = redirectCRISPR();
+			expect(document.getElementById("gene_loading").textContent).toBe("");
+
+			await new Promise((resolve) => setTimeout(resolve, 150));
 			expect(document.getElementById("gene_loading").textContent).toBe("Loading genes…");
 
 			finishLoading();

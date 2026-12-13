@@ -63,7 +63,7 @@ async function redirectCRISPR() {
 							<option selected disabled>Loading genes…</option>
 						</select>
 					</div>
-					<div id='gene_loading' class='visually-hidden' role='status'>Loading genes…</div>
+					<div id='gene_loading' class='visually-hidden' role='status'></div>
 				</div>
 
 				<div id='load_button'>
@@ -86,6 +86,14 @@ async function redirectCRISPR() {
 	`;
 
 	$("#mainContainer").append(append_str);
+
+	// Screen readers skip the initial content of a newly inserted live region, so fill it after it is in the DOM.
+	setTimeout(() => {
+		const loadingStatus = document.getElementById("gene_loading");
+		if (loadingStatus) {
+			loadingStatus.textContent = "Loading genes…";
+		}
+	}, 100);
 
 	// Both functions live in crispr_scripts.min.js; if that script failed to load,
 	// calling them would reject this async function with an unhandled ReferenceError.
