@@ -58,10 +58,10 @@
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",
 		"@types/jest": "^30.0.0",
-		"@types/node": "^26.6.6",
+		"@types/node": "^26.6.11",
 		"axe-playwright": "^2.2.2",
 		"esbuild": "^0.28.2",
-		"eslint": "^10.15.0",
+		"eslint": "^10.16.0",
 		"globals": "^17.14.0",
 		"http-server": "^14.1.1",
 		"jest": "^30.5.2",
