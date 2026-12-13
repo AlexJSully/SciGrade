@@ -71,18 +71,10 @@ function fillGeneList() {
 
 let loadedMode = "practice";
 /**
- * Dynamically creates the work page for SciGrade
+ * Builds the static markup for the gene background and work form.
+ * @returns {string} Markup appended to the work container
  */
-function loadWork() {
-	if (!gene_backgroundInfo?.gene_list?.[current_gene]) {
-		alert("Error code lFS50-66 occurred. Please report this on our GitHub issue tracker.");
-		return;
-	}
-
-	const work = $("#work");
-	work.empty();
-	loadedMode = selection_inMode;
-	checkAnswers_executed = false;
+function buildWorkMarkup() {
 	let append_str;
 
 	// Begin background information
@@ -193,8 +185,11 @@ function loadWork() {
 	// End gene work form
 	append_str += "</div>";
 
-	work.append(append_str);
+	return append_str;
+}
 
+/** Attaches the existing inline validation behavior to each work-form input. */
+function bindWorkFormValidation() {
 	for (const id of WORK_INPUT_IDS) {
 		const input = document.getElementById(id);
 		if (!input) {
@@ -207,14 +202,34 @@ function loadWork() {
 			}
 		});
 	}
+}
 
-	const gene = gene_backgroundInfo.gene_list[current_gene];
+/** Renders the selected gene's background fields as text inside #gene_info. */
+function renderGeneBackgroundInfo(work, gene) {
 	work.find("#gene_info").append(
 		$("<p></p>").text(`Here is some background information about your gene: ${gene.name} (${current_gene})`),
 		$("<p></p>").text(`Background information: ${gene.Background}`),
 		$("<p></p>").text(`Target site: ${gene["Target site"]}`),
 		$('<p style="word-wrap:break-word;"></p>').text(`Modified genetic sequence: ${gene.Sequence}`),
 	);
+}
+
+/** Dynamically creates the work page for SciGrade. */
+function loadWork() {
+	if (!gene_backgroundInfo?.gene_list?.[current_gene]) {
+		alert("Error code lFS50-66 occurred. Please report this on our GitHub issue tracker.");
+		return;
+	}
+
+	const work = $("#work");
+	work.empty();
+	loadedMode = selection_inMode;
+	checkAnswers_executed = false;
+	work.append(buildWorkMarkup());
+	bindWorkFormValidation();
+
+	const gene = gene_backgroundInfo.gene_list[current_gene];
+	renderGeneBackgroundInfo(work, gene);
 }
 
 // Global marking variables:

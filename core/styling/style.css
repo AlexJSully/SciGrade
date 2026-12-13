@@ -76,6 +76,22 @@
 	background-size: cover;
 }
 
+.recovery-retry-button {
+	transition: none;
+	--bs-btn-color: #0a58ca;
+	--bs-btn-border-color: #0a58ca;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: #0a58ca;
+	--bs-btn-hover-border-color: #0a58ca;
+	--bs-btn-focus-shadow-rgb: 10, 88, 202;
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: #0a58ca;
+	--bs-btn-active-border-color: #0a58ca;
+	--bs-btn-disabled-color: #0a58ca;
+	--bs-btn-disabled-bg: transparent;
+	--bs-btn-disabled-border-color: #0a58ca;
+}
+
 .backgroundFrontLayer {
 	background: url("../images/BackgroundImage/grey.webp") no-repeat center center fixed;
 	background-size: cover;

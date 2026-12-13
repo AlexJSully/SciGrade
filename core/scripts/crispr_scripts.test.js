@@ -633,6 +633,27 @@ describe("crispr_scripts.js - Utility Functions", () => {
 			}
 		});
 
+		it("renders the expected work controls in order", () => {
+			setTestState({ gene_backgroundInfo: backgroundInfo, current_gene: "eBFP" });
+
+			loadWork();
+
+			expect([...document.querySelectorAll("#work input, #work select")].map((control) => control.id)).toEqual([
+				"sequence_input",
+				"pam_input",
+				"position_input",
+				"strand_input",
+				"offtarget_input",
+				"f1_input",
+				"r1_input",
+			]);
+			expect([...document.querySelectorAll("#strand_input option")].map((option) => option.textContent)).toEqual([
+				"Antisense (-)",
+				"Sense (+)",
+			]);
+			expect(document.querySelector("#assignmentSubmitButton").textContent).toBe("Submit");
+		});
+
 		it("alerts lFS50-66 and does not render when current_gene is missing from gene_list", () => {
 			setTestState({ gene_backgroundInfo: backgroundInfo, current_gene: "empty" });
 
