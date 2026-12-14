@@ -4,6 +4,9 @@
 //
 //= ============================================================================
 
+/** Alert text shown when the runtime page cannot load its scripts or data. */
+const RELOAD_PAGE_MESSAGE = "SciGrade could not finish loading. Please reload the page.";
+
 /**
  * Load the content fill section for a gene.
  * @example <caption>Use this function to call and load the gene in the gene dropdown</caption>
@@ -98,21 +101,14 @@ async function redirectCRISPR() {
 	// Both functions live in crispr_scripts.min.js; if that script failed to load,
 	// calling them would reject this async function with an unhandled ReferenceError.
 	if (typeof loadCRISPRJSON_Files !== "function" || typeof fillGeneList !== "function") {
-		showLoadError(
-			"SciGrade could not finish loading. Please reload the page.",
-			"SciGrade could not load crispr_scripts.min.js; gene data is unavailable.",
-		);
+		showLoadError(RELOAD_PAGE_MESSAGE, "SciGrade could not load crispr_scripts.min.js; gene data is unavailable.");
 		return;
 	}
 
 	try {
 		await loadCRISPRJSON_Files();
 	} catch (err) {
-		showLoadError(
-			"SciGrade could not finish loading. Please reload the page.",
-			"SciGrade could not load the gene data files.",
-			err,
-		);
+		showLoadError(RELOAD_PAGE_MESSAGE, "SciGrade could not load the gene data files.", err);
 		return;
 	}
 
@@ -140,7 +136,8 @@ async function returnToGeneSelection() {
 }
 
 /**
- * Logs why the runtime page could not load and asks the user to reload it.
+ * Replaces the loading state with an error alert for the user and logs the technical cause.
+ * @param {string} userMessage - Text shown in the alert.
  * @param {...*} details - Values logged with console.error: a message, then the error that caused it, if any.
  */
 function showLoadError(userMessage, ...details) {

@@ -349,6 +349,22 @@ describe("runtime.js - Runtime Flow Helpers", () => {
 			expect(document.activeElement).toBe(document.getElementById("back"));
 		});
 
+		it("keeps Load Gene disabled while reference data is pending", async () => {
+			let finishLoading;
+			global.loadCRISPRJSON_Files = jest.fn(
+				() =>
+					new Promise((resolve) => {
+						finishLoading = resolve;
+					}),
+			);
+
+			const loading = redirectCRISPR();
+			expect(document.getElementById("load_gene_button").disabled).toBe(true);
+
+			finishLoading();
+			await loading;
+		});
+
 		it("shows a loading status while reference data is pending", async () => {
 			let finishLoading;
 			global.loadCRISPRJSON_Files = jest.fn(
