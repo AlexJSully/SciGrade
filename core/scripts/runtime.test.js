@@ -2,6 +2,8 @@ const { loadGeneContent, redirectCRISPR, returnToGeneSelection } = require("./ru
 
 const LOAD_ERROR_ALERT =
 	"<div class='alert alert-danger' role='alert' id='load_error'>SciGrade could not finish loading. Please reload the page.</div>";
+const NO_GENES_ALERT =
+	"<div class='alert alert-danger' role='alert' id='load_error'>No genes are currently available. Please reload the page and try again.</div>";
 
 /**
  * Registers hooks that give each test in the enclosing suite the real jsdom document and the real jQuery.
@@ -51,6 +53,12 @@ describe("runtime.js - Runtime Flow Helpers", () => {
 
 		mockJQuery = {
 			empty: jest.fn(function () {
+				return this;
+			}),
+			remove: jest.fn(function () {
+				return this;
+			}),
+			prop: jest.fn(function () {
 				return this;
 			}),
 			append: jest.fn(function () {
@@ -228,8 +236,20 @@ describe("runtime.js - Runtime Flow Helpers", () => {
 
 			expect(global.loadCRISPRJSON_Files).toHaveBeenCalledTimes(1);
 			expect(global.fillGeneList).toHaveBeenCalledTimes(1);
-			expect(console.error).toHaveBeenCalledWith("SciGrade could not load the gene data files.");
-			expect(mockJQuery.append).toHaveBeenLastCalledWith(LOAD_ERROR_ALERT);
+			expect(console.error).toHaveBeenCalledWith("SciGrade could not load a non-empty gene list.");
+			expect(mockJQuery.append).toHaveBeenLastCalledWith(NO_GENES_ALERT);
+		});
+
+		it("shows a clear recovery message when the loaded gene list is empty", async () => {
+			global.gene_backgroundInfo = { gene_list: {} };
+
+			await expect(redirectCRISPR()).resolves.toBeUndefined();
+
+			expect(global.fillGeneList).toHaveBeenCalledTimes(1);
+			expect(console.error).toHaveBeenCalledWith("SciGrade could not load a non-empty gene list.");
+			expect(global.$).toHaveBeenCalledWith("#gene_loading");
+			expect(mockJQuery.remove).toHaveBeenCalled();
+			expect(mockJQuery.append).toHaveBeenLastCalledWith(NO_GENES_ALERT);
 		});
 
 		describe("Bootstrap collapse instances in the feedback cards", () => {
@@ -327,6 +347,41 @@ describe("runtime.js - Runtime Flow Helpers", () => {
 			await redirectCRISPR();
 
 			expect(document.activeElement).toBe(document.getElementById("back"));
+		});
+
+		it("keeps Load Gene disabled while reference data is pending", async () => {
+			let finishLoading;
+			global.loadCRISPRJSON_Files = jest.fn(
+				() =>
+					new Promise((resolve) => {
+						finishLoading = resolve;
+					}),
+			);
+
+			const loading = redirectCRISPR();
+			expect(document.getElementById("load_gene_button").disabled).toBe(true);
+
+			finishLoading();
+			await loading;
+		});
+
+		it("shows a loading status while reference data is pending", async () => {
+			let finishLoading;
+			global.loadCRISPRJSON_Files = jest.fn(
+				() =>
+					new Promise((resolve) => {
+						finishLoading = resolve;
+					}),
+			);
+
+			const loading = redirectCRISPR();
+			expect(document.getElementById("gene_loading").textContent).toBe("");
+
+			await new Promise((resolve) => setTimeout(resolve, 150));
+			expect(document.getElementById("gene_loading").textContent).toBe("Loading genes…");
+
+			finishLoading();
+			await loading;
 		});
 
 		it("returnToGeneSelection() rebuilds the selection and focuses the gene dropdown", async () => {

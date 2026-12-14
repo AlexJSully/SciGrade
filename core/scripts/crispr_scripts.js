@@ -55,17 +55,20 @@ async function loadCRISPRJSON_Files() {
 function fillGeneList() {
 	if (gene_backgroundInfo?.gene_list) {
 		const dropdown = $("#gene_dropdown_selection");
+		const genes = Object.keys(gene_backgroundInfo.gene_list);
 		dropdown.empty();
+		$("#gene_loading").remove();
 
-		for (const gene of Object.keys(gene_backgroundInfo.gene_list)) {
+		for (const gene of genes) {
 			dropdown.append($("<option></option>").attr("value", gene).text(gene));
 		}
+		dropdown.prop("disabled", genes.length === 0);
 
 		// Gene data is loaded and the dropdown is populated, so it is now safe to
 		// load a gene. Enabling the button here (rather than at render time) prevents
 		// a click before the async JSON load finishes, which would otherwise hit the
 		// "Error code sG34-42" dead-end and never build the work form.
-		$("#load_gene_button").prop("disabled", false);
+		$("#load_gene_button").prop("disabled", genes.length === 0);
 	}
 }
 

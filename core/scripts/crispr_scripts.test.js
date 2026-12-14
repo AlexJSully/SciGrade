@@ -439,7 +439,7 @@ describe("crispr_scripts.js - Utility Functions", () => {
 
 	describe("fillGeneList()", () => {
 		useRealDom(
-			'<select id="gene_dropdown_selection"><option>stale</option></select><button id="load_gene_button" disabled></button>',
+			'<div id="gene_loading" role="status">Loading genes…</div><select id="gene_dropdown_selection" disabled><option>Loading genes…</option></select><button id="load_gene_button" disabled></button>',
 		);
 
 		beforeEach(() => {
@@ -461,6 +461,8 @@ describe("crispr_scripts.js - Utility Functions", () => {
 			const options = document.querySelectorAll("#gene_dropdown_selection option");
 			expect([...options].map((option) => option.textContent)).toEqual(["eBFP", "ACTN3"]);
 			expect([...options].map((option) => option.value)).toEqual(["eBFP", "ACTN3"]);
+			expect(document.getElementById("gene_loading")).toBeNull();
+			expect(document.getElementById("gene_dropdown_selection").disabled).toBe(false);
 		});
 
 		it("renders markup characters in a gene name as text", () => {
@@ -486,6 +488,17 @@ describe("crispr_scripts.js - Utility Functions", () => {
 			expect(document.getElementById("load_gene_button").disabled).toBe(false);
 		});
 
+		it("keeps Load Gene disabled and removes the loading status when there are no genes", () => {
+			setTestState({ gene_backgroundInfo: { gene_list: {} } });
+
+			fillGeneList();
+
+			expect(document.querySelectorAll("#gene_dropdown_selection option")).toHaveLength(0);
+			expect(document.getElementById("gene_dropdown_selection").disabled).toBe(true);
+			expect(document.getElementById("load_gene_button").disabled).toBe(true);
+			expect(document.getElementById("gene_loading")).toBeNull();
+		});
+
 		it.each([
 			["no background info", null],
 			["gene_list is undefined", {}],
@@ -494,7 +507,7 @@ describe("crispr_scripts.js - Utility Functions", () => {
 
 			fillGeneList();
 
-			expect(document.getElementById("gene_dropdown_selection").textContent).toBe("stale");
+			expect(document.getElementById("gene_dropdown_selection").textContent).toBe("Loading genes…");
 			expect(document.getElementById("load_gene_button").disabled).toBe(true);
 		});
 	});

@@ -24,13 +24,28 @@ test.describe("Gene form race hardening", () => {
 
 		await page.goto("http://localhost:3000/core/systemrun.html");
 
-		// App gating: the button must be disabled while data is still loading.
-		// (Catches removal of the gate — without it, this assertion fails.)
+		// The loading state is visible and announced while the button is gated.
+		await expect(page.getByRole("status")).toHaveText("Loading genes…");
 		await expect(page.getByRole("button", { name: "Load Gene" })).toBeDisabled();
 
 		// Once the fetch resolves, the button enables; the click auto-waits for that,
 		// then the work form must render — proving the click is never wasted.
 		await page.getByRole("button", { name: "Load Gene" }).click();
 		await expect(page.locator("#sequence_input")).toHaveCount(1);
+	});
+
+	test("shows a recovery message when the gene data contains an empty list", async ({ page }) => {
+		await page.route("**/gene_background_info.json", (route) =>
+			route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ gene_list: {} }) }),
+		);
+
+		await page.goto("http://localhost:3000/core/systemrun.html");
+
+		await expect(page.getByRole("status")).toHaveCount(0);
+		await expect(page.getByRole("alert")).toHaveText(
+			"No genes are currently available. Please reload the page and try again.",
+		);
+		await expect(page.getByRole("button", { name: "Load Gene" })).toBeDisabled();
+		await expect(page.locator("#gene_dropdown_selection option")).toHaveCount(0);
 	});
 });
