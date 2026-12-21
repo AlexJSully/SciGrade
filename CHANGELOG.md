@@ -6,6 +6,44 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 To see tags and releases, please go to [Tags](https://github.com/AlexJSully/SciGrade/tags) on [GitHub](https://github.com/AlexJSully/SciGrade).
 
+## [1.2.1] - Unreleased
+
+**New:**
+
+- Added a page for missing addresses, with options to try again or return home. ([#111](https://github.com/AlexJSully/SciGrade/pull/111))
+- Added a loading indicator for the gene selector and a message when no genes are available. ([#114](https://github.com/AlexJSully/SciGrade/pull/114))
+
+**Accessibility:**
+
+- Added clear error messages for incomplete or invalid practice form fields. The form moves focus to the first field that needs attention. ([#110](https://github.com/AlexJSully/SciGrade/pull/110))
+- Improved keyboard focus, screen reader labels and headings, and colour contrast across the practice flow. ([#109](https://github.com/AlexJSully/SciGrade/pull/109))
+- Improved the practice form layout on narrow screens. ([#109](https://github.com/AlexJSully/SciGrade/pull/109))
+
+**Bug fixes:**
+
+- Fixed errors that could prevent practice answers from being graded and feedback from appearing. ([#85](https://github.com/AlexJSully/SciGrade/pull/85), [#86](https://github.com/AlexJSully/SciGrade/pull/86))
+- Fixed marks from an earlier practice attempt carrying over to the next attempt. ([#105](https://github.com/AlexJSully/SciGrade/pull/105))
+- Fixed feedback showing answers changed after submission rather than the answers that were graded. ([#105](https://github.com/AlexJSully/SciGrade/pull/105))
+- Fixed service worker registration so it covers the home and practice pages, and removed the old worker and its cache. ([#93](https://github.com/AlexJSully/SciGrade/pull/93))
+
+**Performance and reliability:**
+
+- Disabled **Load Gene** until the gene data is ready, and added a reload message if the data or required scripts fail to load. ([#87](https://github.com/AlexJSully/SciGrade/pull/87), [#93](https://github.com/AlexJSully/SciGrade/pull/93))
+- Reduced unnecessary downloads on the home page and reused gene data between practice attempts. ([#107](https://github.com/AlexJSully/SciGrade/pull/107), [#112](https://github.com/AlexJSully/SciGrade/pull/112))
+- Reduced memory retained by feedback cards between attempts. ([#107](https://github.com/AlexJSully/SciGrade/pull/107))
+
+**Security:**
+
+- Displayed submitted answers and gene information as text rather than HTML to prevent embedded markup from being executed. ([#105](https://github.com/AlexJSully/SciGrade/pull/105), [#106](https://github.com/AlexJSully/SciGrade/pull/106))
+- Updated dependencies to address security advisories. ([#58](https://github.com/AlexJSully/SciGrade/pull/58), [#78](https://github.com/AlexJSully/SciGrade/pull/78), [#80](https://github.com/AlexJSully/SciGrade/pull/80), [#88](https://github.com/AlexJSully/SciGrade/pull/88), [#89](https://github.com/AlexJSully/SciGrade/pull/89))
+
+**Documentation and maintenance:**
+
+- Added [developer documentation](docs/index.md) and [citation information](CITATION.cff). ([#79](https://github.com/AlexJSully/SciGrade/pull/79), [#59](https://github.com/AlexJSully/SciGrade/pull/59))
+- Added automated unit and browser tests. ([#62](https://github.com/AlexJSully/SciGrade/pull/62), [#63](https://github.com/AlexJSully/SciGrade/pull/63))
+
+[Full comparison with 1.2.0](https://github.com/AlexJSully/SciGrade/compare/1.2.0...master)
+
 ## [1.2.0] - 2024-05-02
 
 🔬 **SciGrade Online Features Depreciation Notice**
