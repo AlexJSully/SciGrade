@@ -38,6 +38,6 @@ keywords:
     - web application
     - pedagogy
 license: GPL-3.0
-commit: 0677d7c76e441a8ac4e1b1c57bf07701cf7ae821
-version: 1.2.0
-date-released: "2024-05-02"
+commit: f638c57a6f89b9f36e30f7cc6f917b6574a96b47
+version: 1.2.1
+date-released: "2026-12-21"
