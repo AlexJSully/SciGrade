@@ -357,7 +357,7 @@ function checkCandidateAnswer(possibleAnswer, correctNucleotidePosition) {
 function isTargetNucleotideInCandidateWindow(possibleAnswer, correctNucleotidePosition) {
 	const position = possibleAnswer.Position - 1;
 	if (possibleAnswer.Strand === 1) {
-		return correctNucleotidePosition >= position - 17 && correctNucleotidePosition <= position + 1;
+		return correctNucleotidePosition >= position - 17 && correctNucleotidePosition <= position + 2;
 	}
 	if (possibleAnswer.Strand === -1) {
 		return correctNucleotidePosition >= position - 3 && correctNucleotidePosition <= position + 17;

@@ -470,8 +470,9 @@ describe("crispr_scripts.js - Utility Functions", () => {
 		it.each([
 			{ strand: 1, target: 83, included: true },
 			{ strand: 1, target: 101, included: true },
+			{ strand: 1, target: 102, included: true },
 			{ strand: 1, target: 82, included: false },
-			{ strand: 1, target: 102, included: false },
+			{ strand: 1, target: 103, included: false },
 			{ strand: -1, target: 97, included: true },
 			{ strand: -1, target: 117, included: true },
 			{ strand: -1, target: 96, included: false },
@@ -480,6 +481,7 @@ describe("crispr_scripts.js - Utility Functions", () => {
 			checkCandidateAnswer({ ...answer, Strand: strand }, target);
 
 			expect(crispr.correctNucleotideIncluded).toBe(included);
+			expect(crispr.MARstrand).toBe(included && strand === 1);
 		});
 
 		it.each([
