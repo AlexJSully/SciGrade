@@ -325,134 +325,148 @@ function checkAnswers() {
 }
 
 /**
- * Checks one reference gRNA entry that matches the submitted sequence against every submitted answer,
- * setting the marking flags for that entry.
- * @param {object} possibleAnswer - Benchling gRNA output entry whose Sequence equals the submitted gRNA
+ * Marks one reference gRNA entry against the submitted answers.
+ * @param {CandidateGuideAnswer} possibleAnswer - Benchling gRNA output entry whose sequence matches the submitted gRNA
  * @param {number} correctNucleotidePosition - Zero-based position of the gene's target nucleotide
  */
 function checkCandidateAnswer(possibleAnswer, correctNucleotidePosition) {
-	// Checking if the gene's target position is within correct nucleotide range
+	if (isTargetNucleotideInCandidateWindow(possibleAnswer, correctNucleotidePosition)) {
+		correctNucleotideIncluded = true;
+	}
+	if (!correctNucleotideIncluded) {
+		return;
+	}
+
+	checkCandidateStrand(possibleAnswer);
+	MARgRNAseq_degree = getCandidateGuidePositionDegree(possibleAnswer, correctNucleotidePosition);
+	MARgRNAseq = MARgRNAseq_degree > 0;
+
+	if (MARgRNAseq) {
+		true_counts += 1;
+		checkCandidateCutPositionAndPam(possibleAnswer);
+		checkCandidateOffTargetAndPrimers(possibleAnswer);
+	}
+}
+
+/**
+ * Checks whether the target coordinate falls inside the candidate's strand-specific window.
+ * @param {CandidateGuideAnswer} possibleAnswer - Candidate Benchling gRNA output entry
+ * @param {number} correctNucleotidePosition - Zero-based position of the gene's target nucleotide
+ * @returns {boolean} Whether the target coordinate is inside the candidate's window
+ */
+function isTargetNucleotideInCandidateWindow(possibleAnswer, correctNucleotidePosition) {
+	const position = possibleAnswer.Position - 1;
 	if (possibleAnswer.Strand === 1) {
-		const nucleotideIncludedRange_top = possibleAnswer.Position - 1 - 1 + 3;
-		const nucleotideIncludedRange_bot = possibleAnswer.Position - 1 - 17;
-		if (
-			correctNucleotidePosition >= nucleotideIncludedRange_bot &&
-			correctNucleotidePosition <= nucleotideIncludedRange_top
-		) {
-			correctNucleotideIncluded = true;
-		}
+		return correctNucleotidePosition >= position - 17 && correctNucleotidePosition <= position + 1;
+	}
+	if (possibleAnswer.Strand === -1) {
+		return correctNucleotidePosition >= position - 3 && correctNucleotidePosition <= position + 17;
+	}
+
+	return false;
+}
+
+/**
+ * Calculates the candidate's gRNA position degree from the target coordinate.
+ * For sense candidates, coordinates in the PAM interval receive degree 0.
+ * @param {CandidateGuideAnswer} possibleAnswer - Candidate Benchling gRNA output entry
+ * @param {number} correctNucleotidePosition - Zero-based position of the gene's target nucleotide
+ * @returns {number} The candidate's position degree from 0 to 3
+ */
+function getCandidateGuidePositionDegree(possibleAnswer, correctNucleotidePosition) {
+	const position = possibleAnswer.Position - 1;
+	let pamFirst;
+	let pamSecond;
+	if (possibleAnswer.Strand === 1) {
+		pamFirst = position + 2;
+		pamSecond = position + 4;
 	} else if (possibleAnswer.Strand === -1) {
-		const nucleotideIncludedRange_top = possibleAnswer.Position - 1 + 17;
-		const nucleotideIncludedRange_bot = possibleAnswer.Position - 1 - 3;
-		if (
-			correctNucleotidePosition >= nucleotideIncludedRange_bot &&
-			correctNucleotidePosition <= nucleotideIncludedRange_top
-		) {
-			correctNucleotideIncluded = true;
-		}
+		pamFirst = position - 2;
+		pamSecond = position - 4;
 	}
-	// If in correct nucleotide range, check if nucleotide is included in cut site
-	if (correctNucleotideIncluded) {
-		// Determine where PAM site would be and if PAM site matches inputted value
-		let pamFirst;
-		let pamSecond;
-		// Sense is 1
-		if (possibleAnswer.Strand === 1) {
-			pamFirst = possibleAnswer.Position - 1 + 2;
-			pamSecond = possibleAnswer.Position - 1 + 4;
-			// If the sequence matches to be true, check other answers:
-			if (document.getElementById("strand_input").value === "Sense (+)") {
-				MARstrand = true;
-				true_counts += 1;
-			}
-		}
-		// Antisense is -1
-		else if (possibleAnswer.Strand === -1) {
-			pamFirst = possibleAnswer.Position - 1 - 2;
-			pamSecond = possibleAnswer.Position - 1 - 4;
-			// If the sequence matches to be true, check other answers:
-			if (document.getElementById("strand_input").value === "Antisense (-)") {
-				MARstrand = true;
-				true_counts += 1;
-			}
-		}
 
-		// Determining how right the sequence is
-		if (correctNucleotidePosition >= pamFirst && correctNucleotidePosition <= pamSecond) {
-			// within PAM site
-			MARgRNAseq = false;
-			MARgRNAseq_degree = 0;
-		} else if (
-			(correctNucleotidePosition >= possibleAnswer.Position - 1 + 1 &&
-				correctNucleotidePosition <= possibleAnswer.Position - 1 + 10) ||
-			(correctNucleotidePosition <= possibleAnswer.Position - 1 - 1 &&
-				correctNucleotidePosition >= possibleAnswer.Position - 1 - 10)
-		) {
-			MARgRNAseq = true;
-			MARgRNAseq_degree = 1;
-			true_counts += 1;
-		} else if (
-			(correctNucleotidePosition >= possibleAnswer.Position - 1 &&
-				correctNucleotidePosition <= possibleAnswer.Position - 1 + 20) ||
-			(correctNucleotidePosition <= possibleAnswer.Position - 1 &&
-				correctNucleotidePosition >= possibleAnswer.Position - 1 - 20)
-		) {
-			MARgRNAseq = true;
-			MARgRNAseq_degree = 2;
-			true_counts += 1;
-		} else if (
-			(correctNucleotidePosition >= possibleAnswer.Position - 1 &&
-				correctNucleotidePosition <= possibleAnswer.Position - 1 + 30) ||
-			(correctNucleotidePosition <= possibleAnswer.Position - 1 &&
-				correctNucleotidePosition >= possibleAnswer.Position - 1 - 30)
-		) {
-			MARgRNAseq = true;
-			MARgRNAseq_degree = 3;
-			true_counts += 1;
-		}
-
-		// If the sequence if correct, check all other results:
-		if (MARgRNAseq) {
-			const temp_answer = possibleAnswer;
-			// Check if the cut position matches the answer's input
-			if (
-				temp_answer.Position &&
-				parseInt(temp_answer.Position, 10) === parseInt(document.getElementById("position_input").value, 10)
-			) {
-				MARCutPos = true;
-				true_counts += 1;
-			} else if (temp_answer.Position === null || temp_answer.Position === undefined) {
-				alert(
-					"Error code cA302-307: the reference data has no 'Position' value for this gRNA. Please report this on our GitHub issue tracker.",
-				);
-			}
-
-			// Check if the PAM matches the answer's input
-			if (temp_answer.PAM && temp_answer.PAM === document.getElementById("pam_input").value.trim()) {
-				MARPAMseq = true;
-				true_counts += 1;
-			} else if (temp_answer.PAM === null || temp_answer.PAM === undefined) {
-				alert(
-					"Error code cA311-317: the reference data has no 'PAM' value for this gRNA. Please report this on our GitHub issue tracker.",
-				);
-			}
-
-			// Check if the Off-target matches the answer's input
-			if (temp_answer["Specificity Score"]) {
-				checkOffTarget(temp_answer["Specificity Score"]);
-			} else if (temp_answer["Specificity Score"] === null || temp_answer["Specificity Score"] === undefined) {
-				alert(
-					"Error code cA342-348: the reference data has no 'Specificity Score' value for this gRNA. Please report this on our GitHub issue tracker.",
-				);
-			}
-
-			// Check if the F1 primer matches the answer's input
-			checkF1Primers(document?.getElementById("sequence_input")?.value?.trim() || "");
-
-			// Check if the R1 primer matches the answer's input
-			checkR1Primers(document?.getElementById("sequence_input")?.value?.trim() || "");
-		}
+	if (correctNucleotidePosition >= pamFirst && correctNucleotidePosition <= pamSecond) {
+		return 0;
 	}
+	if (
+		(correctNucleotidePosition >= position + 1 && correctNucleotidePosition <= position + 10) ||
+		(correctNucleotidePosition <= position - 1 && correctNucleotidePosition >= position - 10)
+	) {
+		return 1;
+	}
+	if (
+		(correctNucleotidePosition >= position && correctNucleotidePosition <= position + 20) ||
+		(correctNucleotidePosition <= position && correctNucleotidePosition >= position - 20)
+	) {
+		return 2;
+	}
+	if (
+		(correctNucleotidePosition >= position && correctNucleotidePosition <= position + 30) ||
+		(correctNucleotidePosition <= position && correctNucleotidePosition >= position - 30)
+	) {
+		return 3;
+	}
+	return 0;
+}
+
+/**
+ * Marks the strand answer when it matches the candidate's strand.
+ * @param {CandidateGuideAnswer} possibleAnswer - Candidate Benchling gRNA output entry
+ */
+function checkCandidateStrand(possibleAnswer) {
+	const expectedStrand =
+		possibleAnswer.Strand === 1 ? "Sense (+)" : possibleAnswer.Strand === -1 ? "Antisense (-)" : undefined;
+
+	if (expectedStrand && document.getElementById("strand_input").value === expectedStrand) {
+		MARstrand = true;
+		true_counts += 1;
+	}
+}
+
+/**
+ * Marks matching cut-position and PAM answers for the candidate.
+ * @param {CandidateGuideAnswer} possibleAnswer - Candidate Benchling gRNA output entry
+ */
+function checkCandidateCutPositionAndPam(possibleAnswer) {
+	if (
+		possibleAnswer.Position &&
+		parseInt(possibleAnswer.Position, 10) === parseInt(document.getElementById("position_input").value, 10)
+	) {
+		MARCutPos = true;
+		true_counts += 1;
+	} else if (possibleAnswer.Position === null || possibleAnswer.Position === undefined) {
+		alert(
+			"Error code cA302-307: the reference data has no 'Position' value for this gRNA. Please report this on our GitHub issue tracker.",
+		);
+	}
+
+	if (possibleAnswer.PAM && possibleAnswer.PAM === document.getElementById("pam_input").value.trim()) {
+		MARPAMseq = true;
+		true_counts += 1;
+	} else if (possibleAnswer.PAM === null || possibleAnswer.PAM === undefined) {
+		alert(
+			"Error code cA311-317: the reference data has no 'PAM' value for this gRNA. Please report this on our GitHub issue tracker.",
+		);
+	}
+}
+
+/**
+ * Checks the off-target score and primer answers for the candidate.
+ * @param {CandidateGuideAnswer} possibleAnswer - Candidate Benchling gRNA output entry
+ */
+function checkCandidateOffTargetAndPrimers(possibleAnswer) {
+	if (possibleAnswer["Specificity Score"]) {
+		checkOffTarget(possibleAnswer["Specificity Score"]);
+	} else if (possibleAnswer["Specificity Score"] === null || possibleAnswer["Specificity Score"] === undefined) {
+		alert(
+			"Error code cA342-348: the reference data has no 'Specificity Score' value for this gRNA. Please report this on our GitHub issue tracker.",
+		);
+	}
+
+	const sequence = document?.getElementById("sequence_input")?.value?.trim() || "";
+
+	checkF1Primers(sequence);
+	checkR1Primers(sequence);
 }
 
 /**
@@ -931,6 +945,10 @@ if (typeof module !== "undefined" && module.exports) {
 		select_Gene,
 		loadWork,
 		checkAnswers,
+		/** Marks one matching reference gRNA entry against the submitted answers. */
+		checkCandidateAnswer,
+		/** Calculates the gRNA position degree for a reference entry and target coordinate. */
+		getCandidateGuidePositionDegree,
 		showFeedback,
 		submitAnswers,
 		// Export getters for testing
@@ -939,6 +957,30 @@ if (typeof module !== "undefined" && module.exports) {
 		},
 		get MAROffTarget_degree() {
 			return MAROffTarget_degree;
+		},
+		/** Reports whether the target's gRNA position earned credit. */
+		get MARgRNAseq() {
+			return MARgRNAseq;
+		},
+		/** Returns the gRNA position degree from 0 to 3. */
+		get MARgRNAseq_degree() {
+			return MARgRNAseq_degree;
+		},
+		/** Reports whether the submitted PAM matches the reference PAM. */
+		get MARPAMseq() {
+			return MARPAMseq;
+		},
+		/** Reports whether the submitted cut position matches the reference position. */
+		get MARCutPos() {
+			return MARCutPos;
+		},
+		/** Reports whether the submitted strand matches the reference strand. */
+		get MARstrand() {
+			return MARstrand;
+		},
+		/** Reports whether the target coordinate is inside the candidate's strand-specific window. */
+		get correctNucleotideIncluded() {
+			return correctNucleotideIncluded;
 		},
 		get MARF1primers() {
 			return MARF1primers;

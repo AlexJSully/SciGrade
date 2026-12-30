@@ -14,7 +14,7 @@ The marking system validates student submissions across the components below. Sc
 
 ## Core Marking Function
 
-The main marking logic is implemented in `markAnswers()` in [core/scripts/crispr_scripts.js](../../core/scripts/crispr_scripts.js), which takes the points for each component from `calculateMark()`.
+Submission grading is coordinated by `submitAnswers()`, which validates and stores the form values, calls `checkAnswers()`, then schedules `markAnswers()` and `showFeedback()`. `markAnswers()` calculates the total with `calculateMark()` in [core/scripts/crispr_scripts.js](../../core/scripts/crispr_scripts.js).
 
 ## Step-by-Step Validation
 
@@ -33,7 +33,7 @@ sequenceDiagram
     end
 ```
 
-Both reference files are fetched in parallel during initialization, and not again once both have loaded, from [core/data/Benchling_gRNA_Outputs.json](../../core/data/Benchling_gRNA_Outputs.json) and [core/data/Background_info/gene_background_info.json](../../core/data/Background_info/gene_background_info.json) by [core/scripts/crispr_scripts.js](../../core/scripts/crispr_scripts.js).
+At page load, [core/systemrun.html](../../core/systemrun.html) calls `redirectCRISPR()` in [core/scripts/runtime.js](../../core/scripts/runtime.js), which calls `loadCRISPRJSON_Files()` in [core/scripts/crispr_scripts.js](../../core/scripts/crispr_scripts.js). The loader fetches [Benchling_gRNA_Outputs.json](../../core/data/Benchling_gRNA_Outputs.json) and [gene_background_info.json](../../core/data/Background_info/gene_background_info.json) in parallel, then returns early once both data objects have loaded.
 
 ### Step 2: gRNA Sequence Validation
 
@@ -109,7 +109,9 @@ if (possibleAnswer.Strand === 1) {
 }
 ```
 
-This block runs only when `correctNucleotideIncluded` is already true, so a wrong target position stops the strand from earning credit. When a submission matches more than one reference entry, the loop resets only `true_counts` and `correctNucleotideIncluded` per candidate; the `MAR*` result flags persist across candidates, so a component credited by any one candidate stays credited.
+The strand check runs only when the target is inside the strand-specific window, so an out-of-range target prevents that check from running. Candidate marking starts from reset state for each matching reference entry. `checkAnswers()` keeps the result from the single entry worth the most marks and checks it again only when it was not the last matching candidate, so marks from separate entries are not combined.
+
+`MARstrand` and `MARCutPos` record whether those answers match, but `calculateMark()` does not award marks for either flag in [core/scripts/crispr_scripts.js](../../core/scripts/crispr_scripts.js).
 
 **Reference:**
 
@@ -142,7 +144,7 @@ The off-target score uses the following steps in [core/scripts/crispr_scripts.js
 
 #### F1 Primer Check
 
-The F1 primer is validated by building candidate primers with the `TAATACGACTCACTATAG` prefix and the first 16-20 bases of the submitted gRNA sequence in [core/scripts/crispr_scripts.js](../../core/scripts/crispr_scripts.js).
+The F1 primer candidates use the `TAATACGACTCACTATAG` prefix and 16-20 bases from the submitted gRNA sequence. When the sequence starts with `G`, candidates also use slices that skip that first base in [core/scripts/crispr_scripts.js](../../core/scripts/crispr_scripts.js).
 
 #### R1 Primer Check
 
@@ -176,7 +178,7 @@ All validation results stored in global variables (in [crispr_scripts.js](../../
 
 ```javascript
 let MARgRNAseq = false; // gRNA sequence match
-let MARgRNAseq_degree = 0; // 0: wrong, 1: correct, 2: partial <20bp, 3: correct <30bp
+let MARgRNAseq_degree = 0; // 0: no gRNA marks, 1: full marks, 2: partial marks, 3: half marks
 let MARPAMseq = false; // PAM sequence match
 let MARCutPos = false; // Cut position correctness
 let MARstrand = false; // Strand selection correctness
