@@ -5,6 +5,8 @@ const {
 	checkOffTarget,
 	checkF1Primers,
 	checkR1Primers,
+	checkCandidateAnswer,
+	getCandidateGuidePositionDegree,
 	fillGeneList,
 	select_Gene,
 	loadWork,
@@ -434,6 +436,94 @@ describe("crispr_scripts.js - Utility Functions", () => {
 			expect(crispr.MARR1primers).toBe(false);
 			expect(crispr.possible_F1_primers).toEqual([]);
 			expect(crispr.possible_R1_primers).toEqual([]);
+		});
+	});
+
+	describe("checkCandidateAnswer()", () => {
+		const answer = { Strand: 1, Position: 101, PAM: "AGG", "Specificity Score": 90 };
+
+		beforeEach(() => {
+			resetState();
+			setTestState({
+				benchling_gRNA_outputs: { gene_list: { test_gene: [answer] } },
+				current_gene: "test_gene",
+			});
+			global.document.getElementById = jest.fn((id) => {
+				const values = {
+					strand_input: "Sense (+)",
+					position_input: "101",
+					pam_input: "AGG",
+					offtarget_input: "90",
+					sequence_input: "ACGTACGTACGTACGTACGT",
+					f1_input: "",
+					r1_input: "",
+				};
+				return {
+					value: values[id] ?? "",
+					trim() {
+						return this.value.trim();
+					},
+				};
+			});
+		});
+
+		it.each([
+			{ strand: 1, target: 83, included: true },
+			{ strand: 1, target: 101, included: true },
+			{ strand: 1, target: 102, included: true },
+			{ strand: 1, target: 82, included: false },
+			{ strand: 1, target: 103, included: false },
+			{ strand: -1, target: 97, included: true },
+			{ strand: -1, target: 117, included: true },
+			{ strand: -1, target: 96, included: false },
+			{ strand: -1, target: 118, included: false },
+		])("checks the strand $strand target window at $target", ({ strand, target, included }) => {
+			checkCandidateAnswer({ ...answer, Strand: strand }, target);
+
+			expect(crispr.correctNucleotideIncluded).toBe(included);
+			expect(crispr.MARstrand).toBe(included && strand === 1);
+		});
+
+		it.each([
+			{ target: 90, degree: 1 },
+			{ target: 83, degree: 2 },
+			{ target: 103, degree: 0 },
+		])("assigns gRNA position degree $degree at target $target", ({ target, degree }) => {
+			checkCandidateAnswer(answer, target);
+
+			expect(crispr.MARgRNAseq).toBe(degree > 0);
+			expect(crispr.MARgRNAseq_degree).toBe(degree);
+		});
+
+		it.each([
+			{ target: 110, degree: 1 },
+			{ target: 111, degree: 2 },
+			{ target: 121, degree: 3 },
+			{ target: 131, degree: 0 },
+		])("calculates the gRNA position degree $degree at target $target", ({ target, degree }) => {
+			expect(getCandidateGuidePositionDegree(answer, target)).toBe(degree);
+		});
+
+		it("marks matching and mismatching strand, cut position and PAM answers", () => {
+			checkCandidateAnswer(answer, 100);
+			expect(crispr.MARstrand).toBe(true);
+			expect(crispr.MARCutPos).toBe(true);
+			expect(crispr.MARPAMseq).toBe(true);
+
+			resetState();
+			global.document.getElementById = jest.fn((id) => {
+				const values = { strand_input: "Antisense (-)", position_input: "99", pam_input: "TGG" };
+				return {
+					value: values[id] ?? "",
+					trim() {
+						return this.value.trim();
+					},
+				};
+			});
+			checkCandidateAnswer(answer, 100);
+			expect(crispr.MARstrand).toBe(false);
+			expect(crispr.MARCutPos).toBe(false);
+			expect(crispr.MARPAMseq).toBe(false);
 		});
 	});
 
